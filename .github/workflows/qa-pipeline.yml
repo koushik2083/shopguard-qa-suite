@@ -1,0 +1,41 @@
+name: ShopGuard QA Pipeline
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  schedule:
+    - cron: '0 4 * * *' # Runs daily at 9:30 AM IST
+
+jobs:
+  qa-tests:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: |
+          pip install playwright pytest pytest-html requests
+          playwright install chromium
+
+      - name: Run UI + API Tests & Generate HTML Report
+        run: python -m pytest -v --html=report.html --self-contained-html
+
+      - name: Print SQL Audit Report
+        if: always()
+        run: python db/audit_report.py
+
+      - name: Upload HTML Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: shopguard-html-report
+          path: report.html
